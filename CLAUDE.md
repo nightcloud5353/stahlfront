@@ -5,10 +5,10 @@
 Jede Änderung bekommt automatische Tests, damit spätere Updates nichts unbemerkt kaputt machen:
 
 - **Neue Funktion → neue Tests**, die genau diese Funktion prüfen.
-- **Fehler behoben → Test, der den Fehler nachstellt.** Er muss mit dem alten Code fehlschlagen und mit der Korrektur durchlaufen (vorher prüfen, z. B. mit `git stash push js/`).
+- **Fehler behoben → Test, der den Fehler nachstellt.** Er muss mit dem alten Code fehlschlagen und mit der Korrektur durchlaufen (vorher prüfen: nur die Korrektur zurücknehmen, z. B. mit `git stash push -- js/ css/ index.html`, den Test laufen lassen, danach `git stash pop`).
 - **Optik/Oberfläche geändert → Browser-Test** in `test/ui/` (Sichtbarkeit, Bedienung, keine Fehler in der Konsole, Darstellung auf PC, Handy und Tablet).
 - **Bestehende Tests nie abschwächen oder löschen**, um eine Änderung „grün“ zu bekommen. Ändert sich ein Verhalten bewusst, den Test anpassen und das im Commit begründen.
-- Vor jedem Commit und Push: `npm run check` muss fehlerfrei durchlaufen (Lint + Simulationstests + Browser-Tests).
+- Während der Arbeit nur die betroffenen Tests ausführen. Vor dem Push muss `npm run check` einmal auf dem endgültigen Stand fehlerfrei durchlaufen (Lint + Simulationstests + Browser-Tests).
 
 ## Tests
 
@@ -25,7 +25,13 @@ Jede Änderung bekommt automatische Tests, damit spätere Updates nichts unbemer
 
 ## Versionen
 
-Bei jeder neuen Version `package.json` **und** alle `?v=` in `index.html` sowie die Versionsanzeige im Hauptmenü anpassen (`test/version.test.js` prüft das).
+Jede Änderung an `js/` oder `css/`, die auf `main` kommt, braucht eine neue Version, sonst laden Browser die alte Datei aus dem Cache. Dann anpassen:
+
+- `package.json` und `package-lock.json`
+- alle `?v=` in `index.html`
+- bei einem neuen Haupt- oder Unterversionssprung (z. B. 2.1 → 2.2) die Versionsanzeige im Hauptmenü
+
+`test/version.test.js` prüft, ob `index.html` zu `package.json` passt. `package-lock.json` prüft es nicht.
 
 ## PC bleibt, wie er ist
 
