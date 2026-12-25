@@ -26,6 +26,7 @@
   const CRATE_CHANCE = 0.65;
   const CRATE_HEAL = 25;
   const RESUME_WAIT = 25;      // Sekunden Wartezeit auf Mitspieler nach "Gefecht fortsetzen"
+  const OFFLINE_WAIT = 20;     // ohne Zeitlimit: so viele Sekunden wartet das Gefecht, wenn der Spieler am Zug die Verbindung verliert
   const FIRE_REACH = R + 9;    // Abstand Flamme -> Panzermitte, ab dem es brennt
   const FIRE_LAND = 8;         // Schaden, wenn Napalm auf einem Panzer landet (einmal pro Zug)
   const FIRE_DMG = 6;          // Schaden pro Zug im Feuer (+1 je weitere Flamme, max. FIRE_MAX)
@@ -113,7 +114,7 @@
     S, W, H, WEAPONS, PHYS, R, G, DRIVE_MAX,
     DRIVE_ACC, CLIMB, FUEL_COST, FALL_SAFE, FALL_DMG, WIND_ACC, RETREAT, MAX_HP,
     SUDDEN_DEATH_ROUNDS, SUDDEN_DEATH_CAVES, WATER_RISE, WATER_RISE_CAVES, BARREL_R, CRATE_R, CRATE_EVERY, CRATE_CHANCE, CRATE_HEAL,
-    RESUME_WAIT, FIRE_REACH, FIRE_LAND, FIRE_DMG, FIRE_MAX, FIRE_ROUNDS, FLAMES, C4_FUSE,
+    RESUME_WAIT, OFFLINE_WAIT, FIRE_REACH, FIRE_LAND, FIRE_DMG, FIRE_MAX, FIRE_ROUNDS, FLAMES, C4_FUSE,
     SLIDE_THIN, SLIDE_SPAN_TH, SLIDE_CHUNK, SLIDE_MAX, GRAIN, SAVE_KEY, BOARD_KEY, BOOM,
     PT, BOT_SKILL, WMAP, rand, clamp, r1, gauss, shuffle,
     pick, store, CIRC, noInput, validLook,
