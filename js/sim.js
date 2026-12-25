@@ -2,7 +2,7 @@
 // Konstanten/Hilfen: sim-base.js · weitere Teile der Klasse: sim-terrain.js, sim-world.js, sim-weapons.js, sim-bot.js
 (function (root) {
   'use strict';
-  const { S, W, H, WEAPONS, PHYS, SUDDEN_DEATH_ROUNDS, SUDDEN_DEATH_CAVES, WATER_RISE, WATER_RISE_CAVES, CRATE_EVERY, CRATE_CHANCE, RESUME_WAIT, C4_FUSE, SAVE_KEY, BOARD_KEY, BOOM, WMAP, rand, clamp, r1, shuffle, pick, store, noInput, validLook } = root.SimBase;
+  const { S, W, H, WEAPONS, PHYS, SUDDEN_DEATH_ROUNDS, SUDDEN_DEATH_CAVES, WATER_RISE, WATER_RISE_CAVES, CRATE_EVERY, CRATE_CHANCE, RESUME_WAIT, OFFLINE_WAIT, C4_FUSE, SAVE_KEY, BOARD_KEY, BOOM, WMAP, rand, clamp, r1, shuffle, pick, store, noInput, validLook } = root.SimBase;
 
   class Sim {
     constructor() {
@@ -46,9 +46,14 @@
       const p = conn.player;
       if (!p || p.conn !== conn) return;
       p.conn = null; p.connected = false;
-      if (this.phase === 'lobby' && p.id !== this.hostPid) this.players.delete(p.id);
+      if (this.phase === 'lobby' && p.id !== this.hostPid) { this.players.delete(p.id); this.fillSlots(); }
       this.broadcastLobby();
       if (this.g) this.sendMsg(`${p.name} hat die Verbindung verloren`);
+      if (this.isActivePlayer(p)) {
+        this.g.input = noInput(); // gehaltene Tasten loslassen, sonst fährt der Panzer allein weiter
+        // ohne Zeitlimit würde das Gefecht sonst für immer auf diesen Spieler warten
+        if (this.g.phase === 'turn' && this.g.timer === Infinity) this.g.timer = OFFLINE_WAIT;
+      }
     }
     onMessage(conn, m) {
       if (!m || typeof m.t !== 'string') return;
@@ -85,6 +90,10 @@
         p.conn = conn; p.connected = true;
         if (this.phase === 'lobby') { p.name = name; if (m.look) p.look = validLook(m.look); }
         if (this.g) this.sendMsg(`${p.name} ist wieder da`);
+        if (this.isActivePlayer(p)) {
+          this.g.input = noInput();
+          if (this.g.phase === 'turn' && !this.settings.turnTime) this.g.timer = Infinity;
+        }
       } else {
         const active = [...this.players.values()].filter((q) => !q.spec);
         const spec = this.phase !== 'lobby' || active.length >= S.MAX_PLAYERS;
@@ -101,6 +110,14 @@
       const used = new Set([...this.players.values()].filter((q) => !q.spec).map((q) => q.color));
       for (let i = 0; i < S.TEAM_COLORS.length; i++) if (!used.has(i)) return i;
       return 0;
+    }
+    // freie Plätze in der Lobby mit wartenden Zuschauern besetzen
+    fillSlots() {
+      for (const q of this.players.values()) {
+        if (!q.spec) continue;
+        const active = [...this.players.values()].filter((x) => !x.spec).length;
+        if (active < S.MAX_PLAYERS) { q.spec = false; q.color = this.freeColor(); }
+      }
     }
     addBot(p, level) {
       if (p.id !== this.hostPid || this.phase !== 'lobby') return;
@@ -119,6 +136,7 @@
       if (!q) return;
       if (q.conn) { try { q.conn.send({ t: 'kicked' }); } catch (e) { /* egal */ } }
       this.players.delete(id);
+      this.fillSlots();
       this.broadcastLobby();
     }
     setSettings(p, m) {
@@ -148,12 +166,7 @@
       this.g = null; this.phase = 'lobby'; this.slow = 0;
       store.del(SAVE_KEY);
       for (const q of [...this.players.values()]) if (!q.connected && q.id !== this.hostPid) this.players.delete(q.id);
-      for (const q of this.players.values()) {
-        if (q.spec) {
-          const active = [...this.players.values()].filter((x) => !x.spec).length;
-          if (active < S.MAX_PLAYERS) { q.spec = false; q.color = this.freeColor(); }
-        }
-      }
+      this.fillSlots();
       this.broadcastLobby();
     }
 
@@ -458,7 +471,9 @@
         if (t.team === by) st.self += real;
         else {
           st.dmg += real; t.lastHit = by;
-          if (g.stats && g.stats.team === by && !g.turnHit) { g.turnHit = true; st.hits++; }
+          // Trefferquote: nur Züge mit einem Schuss (Rammen und Minen zählen auch nicht als Schuss)
+          const shot = g.fired && ['fire', 'aim', 'target'].includes(g.firedMode);
+          if (shot && g.stats && g.stats.team === by && !g.turnHit) { g.turnHit = true; st.hits++; }
         }
       }
       if (g.stats) { if (t.team === g.stats.team) g.stats.self += real; else g.stats.dmg += real; }

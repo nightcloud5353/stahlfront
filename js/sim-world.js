@@ -179,7 +179,7 @@
         return;
       }
       if (o.kind === 'crate') {
-        const t = g.tanks.find((k) => k.alive && Math.hypot(k.x - o.x, k.y - o.y) < R + o.r + 4);
+        const t = g.tanks.find((k) => k.alive && k.hp > 0 && Math.hypot(k.x - o.x, k.y - o.y) < R + o.r + 4);
         if (t) this.pickup(o, t);
       }
     }
